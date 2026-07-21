@@ -287,11 +287,29 @@ footer{margin-top:34px;font-family:var(--mono);font-size:11px;color:var(--muted)
   /* ---- 스탬프 ---- */
   var box = document.getElementById('stamps');
   var tally = document.getElementById('tally').querySelector('b');
+  var stampBtns = box.querySelectorAll('.stamp');
+  var STAMP_KEY = 'busan-stamp-rally';
+
+  function saveStamps(){
+    var state = [];
+    stampBtns.forEach(function(b){ state.push(b.getAttribute('aria-pressed') === 'true'); });
+    try{ localStorage.setItem(STAMP_KEY, JSON.stringify(state)); }catch(e){}
+  }
+  function loadStamps(){
+    try{
+      var saved = JSON.parse(localStorage.getItem(STAMP_KEY) || '[]');
+      stampBtns.forEach(function(b,i){ if(saved[i]) b.setAttribute('aria-pressed','true'); });
+    }catch(e){}
+  }
+  loadStamps();
+  tally.textContent = box.querySelectorAll('[aria-pressed="true"]').length;
+
   box.addEventListener('click', function(e){
     var btn = e.target.closest('.stamp');
     if(!btn) return;
     btn.setAttribute('aria-pressed', btn.getAttribute('aria-pressed') === 'true' ? 'false':'true');
     tally.textContent = box.querySelectorAll('[aria-pressed="true"]').length;
+    saveStamps();
   });
 
   /* ---- 지도 데이터 ---- */
