@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>부산 2박 3일 · 포켓몬 메가페스타</title>
+<meta name="description" content="7월 25일부터 27일까지, 서면을 기점으로 도는 부산 여행 일정.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --sea:#0B2A45; --sea-deep:#061B2D; --tide:#12A5B8;
+  --sand:#F6EBD6; --sun:#FFC61E; --coral:#FF6A52;
+  --line1:#F06A00; --line2:#7CB342;
+  --ink:#12222F; --muted:#5E7386;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --sans:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--sand);color:var(--ink);font-family:var(--sans);line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:780px;margin:0 auto;padding:0 22px 96px}
+
+.hero{background:radial-gradient(120% 90% at 12% 0%, rgba(18,165,184,.45) 0%, transparent 55%),linear-gradient(180deg,var(--sea-deep) 0%, var(--sea) 68%, #0E3556 100%);color:#EAF4FB;padding:56px 0 0;overflow:hidden}
+.hero .wrap{padding-bottom:0}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--sun);margin:0 0 18px}
+.hero h1{font-size:clamp(38px,10vw,68px);line-height:1.02;letter-spacing:-.035em;font-weight:800;margin:0 0 20px}
+.hero h1 em{font-style:normal;color:var(--sun)}
+.hero p.lede{font-size:16px;color:#A9C6DA;max-width:36em;margin:0 0 32px}
+.meta{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:44px}
+.chip{font-family:var(--mono);font-size:12px;border:1px solid rgba(234,244,251,.28);border-radius:999px;padding:7px 14px;color:#CFE3F1}
+.chip.hot{background:var(--sun);border-color:var(--sun);color:#3A2A00;font-weight:600}
+.horizon{height:3px;background:linear-gradient(90deg,var(--sun) 0 22%,var(--coral) 22% 46%,var(--tide) 46% 100%)}
+
+section{padding:52px 0 8px}
+h2{font-size:13px;font-family:var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;font-weight:600}
+h2 + .sub{margin:0 0 26px;font-size:22px;font-weight:700;letter-spacing:-.02em}
+
+.board{border-top:2px solid var(--ink)}
+.alarm{display:grid;grid-template-columns:88px 1fr;gap:16px;padding:16px 2px;border-bottom:1px solid rgba(18,34,47,.14)}
+.alarm time{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--coral);padding-top:2px}
+.alarm strong{display:block;font-size:16px;font-weight:700}
+.alarm span{display:block;font-size:14px;color:var(--muted)}
+
+.stamps{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:12px;margin-bottom:14px}
+.stamp{appearance:none;border:2px dashed rgba(18,34,47,.3);background:transparent;border-radius:14px;padding:18px 8px 14px;cursor:pointer;text-align:center;font-family:var(--sans);color:var(--ink);transition:transform .18s ease,background .18s ease,border-color .18s ease}
+.stamp .no{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.14em}
+.stamp .nm{display:block;font-size:15px;font-weight:700;margin-top:6px}
+.stamp .ln{display:block;font-family:var(--mono);font-size:10px;margin-top:6px}
+.stamp[aria-pressed="true"]{background:var(--sun);border-style:solid;border-color:#D9A200;transform:rotate(-2deg) scale(1.02)}
+.stamp[aria-pressed="true"] .no,.stamp[aria-pressed="true"] .ln{color:#6B5200}
+.stamp:focus-visible{outline:3px solid var(--tide);outline-offset:3px}
+.tally{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.tally b{color:var(--ink)}
+.prize{margin-top:14px;background:#fff;border-left:4px solid var(--tide);padding:14px 16px;border-radius:0 10px 10px 0;font-size:14px}
+
+.day{margin-top:44px}
+.dayhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.dayhead .d{font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:#fff;background:var(--sea);padding:4px 9px;border-radius:5px}
+.dayhead h3{font-size:23px;margin:0;letter-spacing:-.025em}
+.dayhead .dt{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.daynote{font-size:14px;color:var(--muted);margin:0 0 18px}
+
+.mapbox{height:300px;border-radius:14px;overflow:hidden;border:2px solid rgba(18,34,47,.14);margin-bottom:8px;background:#DFE9EC}
+.maphint{font-family:var(--mono);font-size:11px;color:var(--muted);margin:0 0 22px;letter-spacing:.03em}
+
+.route{list-style:none;margin:0;padding:0 0 0 30px;position:relative}
+.route::before{content:"";position:absolute;left:7px;top:12px;bottom:22px;width:3px;background:rgba(18,34,47,.16);border-radius:2px}
+.stop{position:relative;padding:0 0 26px}
+.stop::before{content:"";position:absolute;left:-30px;top:8px;width:17px;height:17px;border-radius:50%;background:var(--sand);border:3px solid var(--muted);box-sizing:border-box;transition:transform .2s ease}
+.stop.l1::before{border-color:var(--line1)}
+.stop.l2::before{border-color:var(--line2)}
+.stop.star::before{background:var(--sun);border-color:#D9A200}
+.stop.active::before{transform:scale(1.35)}
+.stop.active{background:rgba(18,165,184,.09);border-radius:10px;box-shadow:0 0 0 10px rgba(18,165,184,.09)}
+.stop .t{font-family:var(--mono);font-size:12px;color:var(--coral);font-weight:600}
+.stop h4{margin:2px 0 4px;font-size:17px;letter-spacing:-.015em}
+.pin{appearance:none;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left;border-bottom:1.5px solid rgba(18,165,184,.55)}
+.pin:hover,.pin:focus-visible{color:#0A7C8B;border-bottom-color:#0A7C8B}
+.stop p{margin:0;font-size:14.5px;color:#3F5563}
+.ext{display:inline-block;margin-top:5px;font-family:var(--mono);font-size:11px;color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--muted)}
+.ext:hover{color:var(--ink)}
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:2px 7px;border-radius:4px;margin-left:6px;vertical-align:2px}
+.tag.ev{background:var(--sun);color:#5C4600;font-weight:600}
+
+.pinmark{display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-family:var(--mono);font-size:12px;font-weight:600;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+.leaflet-container{font-family:var(--sans)}
+
+.tips{margin-top:48px;background:var(--sea);color:#DCEBF6;border-radius:16px;padding:26px 24px}
+.tips h3{margin:0 0 14px;font-size:17px;color:#fff}
+.tips ul{margin:0;padding-left:18px}
+.tips li{margin-bottom:9px;font-size:14.5px}
+.tips li::marker{color:var(--sun)}
+footer{margin-top:34px;font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.06em}
+
+@media (max-width:520px){
+  .alarm{grid-template-columns:72px 1fr;gap:12px}
+  .hero{padding-top:40px}
+  .mapbox{height:250px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}.stamp[aria-pressed="true"]{transform:none}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Busan · 2박 3일</p>
+    <h1>포켓몬과<br>부산 <em>느긋느긋</em><br>바캉스</h1>
+    <p class="lede">7월 25일 토요일부터 27일 월요일까지. 서면 숙소를 가운데 두고 첫날은 서쪽 원도심, 둘째 날은 동쪽 바다, 마지막 날은 다시 서쪽 언덕마을로 돕니다.</p>
+    <div class="meta">
+      <span class="chip hot">드론쇼 7/25 20:00</span>
+      <span class="chip">스탬프 5개 역</span>
+      <span class="chip">숙소 · 서면</span>
+      <span class="chip">이동 · 도시철도 1·2호선</span>
+    </div>
+  </div>
+  <div class="horizon"></div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <h2>Fixed times</h2>
+    <p class="sub">이것만은 시간을 지켜야 해요</p>
+    <div class="board">
+      <div class="alarm"><time>7/25 10:26</time><div><strong>서울 → 부산 KTX 도착</strong><span>서울역 07:50 출발. 도착 즉시 일정 시작</span></div></div>
+      <div class="alarm"><time>7/25 20:00</time><div><strong>광안리 포켓몬 드론쇼</strong><span>22시 회차도 있음 · 회당 12분 이상 · 무료 · 18:30 전 자리 잡기</span></div></div>
+      <div class="alarm"><time>예약 필요</time><div><strong>해운대 스카이캡슐</strong><span>주말은 사전 예약 필수, 미리 매진됩니다. 실패하면 해변열차로 대체</span></div></div>
+      <div class="alarm"><time>7/26 ~18:00</time><div><strong>스탬프 경품 수령</strong><span>롯데백화점 부산본점 9층 엘아레나 · 일요일 20:30 마감</span></div></div>
+      <div class="alarm"><time>7/27 10:30</time><div><strong>팝업스토어 오픈런</strong><span>지하 1층 키네틱 스테이지 · 평일 첫 타임이 대기가 가장 짧음 · 인당 구매 제한 있음</span></div></div>
+      <div class="alarm"><time>7/27 16:43</time><div><strong>부산 → 수서 SRT 출발</strong><span>19:26 수서 도착. 16:20까지 개찰구 통과 권장</span></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Stamp rally</h2>
+    <p class="sub">눌러서 모은 스탬프를 표시해요</p>
+    <div class="stamps" id="stamps">
+      <button class="stamp" aria-pressed="false"><span class="no">01</span><span class="nm">부산역</span><span class="ln">LINE 1 · 토</span></button>
+      <button class="stamp" aria-pressed="false"><span class="no">02</span><span class="nm">범내골</span><span class="ln">LINE 1 · 토</span></button>
+      <button class="stamp" aria-pressed="false"><span class="no">03</span><span class="nm">전포</span><span class="ln">LINE 2 · 토</span></button>
+      <button class="stamp" aria-pressed="false"><span class="no">04</span><span class="nm">광안</span><span class="ln">LINE 2 · 토</span></button>
+      <button class="stamp" aria-pressed="false"><span class="no">05</span><span class="nm">센텀시티</span><span class="ln">LINE 2 · 일</span></button>
+    </div>
+    <p class="tally" id="tally">모은 스탬프 <b>0</b> / 5</p>
+    <p class="prize">개수에 따라 <b>썬캡</b> 또는 <b>QR 승차권 홀더 + 클리어파일</b>. 수령은 롯데백화점 부산본점 9층 엘아레나에서. 역마다 QR 승차권도 따로 팝니다.</p>
+  </section>
+
+  <section>
+    <h2>Itinerary</h2>
+    <p class="sub">하루씩 따라가기</p>
+
+    <div class="day">
+      <div class="dayhead"><span class="d">DAY 1</span><h3>원도심에서 광안리 밤바다로</h3><span class="dt">7월 25일 토</span></div>
+      <p class="daynote">10:26 부산역 도착. 서쪽 옛 도심을 훑고, 서면에 체크인하며 스탬프를 줍고, 밤에 드론쇼로 마무리.</p>
+      <div class="mapbox" id="map1"></div>
+      <p class="maphint">지도의 번호나 아래 장소 이름을 누르면 위치가 표시됩니다</p>
+      <ul class="route" data-day="1">
+        <li class="stop star l1" data-i="0"><span class="t">10:26</span>
+          <h4><button class="pin">부산역</button><span class="tag ev">STAMP 01</span></h4>
+          <p>KTX 도착. 광장 포토존 들르고 QR 승차권도 여기서 사두기.</p>
+          <a class="ext" href="https://maps.google.com/?cid=187109013205459022" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop" data-i="1"><span class="t">10:45</span>
+          <h4><button class="pin">초량 이바구길 · 168계단</button></h4>
+          <p>역에서 도보 10분. 계단이 가파르고 모노레일은 멈춰 있다는 후기가 많으니 편한 신발로. 산복도로 전망이 포인트.</p>
+          <a class="ext" href="https://maps.google.com/?cid=18112966935926892160" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop" data-i="2"><span class="t">12:00</span>
+          <h4><button class="pin">부평깡통시장</button></h4>
+          <p>점심 겸 간식. 국제시장과 BIFF거리가 바로 붙어 있어요.</p>
+          <a class="ext" href="https://maps.google.com/?cid=17945368158654360574" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop" data-i="3"><span class="t">13:30</span>
+          <h4><button class="pin">용두산공원 · 부산타워</button></h4>
+          <p>시장에서 언덕 위로 도보 10분. 22시까지 하니 급하면 공원만 걸어도 충분.</p>
+          <a class="ext" href="https://maps.google.com/?cid=15157451260028976974" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop star l1" data-i="4"><span class="t">15:00</span>
+          <h4><button class="pin">범내골역</button><span class="tag ev">STAMP 02</span></h4>
+          <p>서면 올라가는 길목. 지나가며 찍으면 끝.</p>
+          <a class="ext" href="https://maps.google.com/?cid=2074867162531682757" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop" data-i="5"><span class="t">15:30</span>
+          <h4><button class="pin">롯데백화점 부산본점</button></h4>
+          <p>숙소 도보 5분. 오늘은 1층 정문 피카츄·고라파덕 포토타임만 찍고 짐 풀기. 팝업 본편은 월요일에.</p>
+          <a class="ext" href="https://maps.google.com/?cid=8919030743954603138" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop star l2" data-i="6"><span class="t">16:10</span>
+          <h4><button class="pin">전포 카페거리</button><span class="tag ev">STAMP 03</span></h4>
+          <p>전포역 스탬프 찍고 카페거리 한 바퀴. 서면에서 걸어갈 수 있는 거리.</p>
+          <a class="ext" href="https://maps.google.com/?cid=9967300453178756857" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop star l2" data-i="7"><span class="t">17:00</span>
+          <h4><button class="pin">광안역</button><span class="tag ev">STAMP 04</span></h4>
+          <p>서면에서 2호선 직통 20분. 역에서 해변까지 걸어서 15~20분이니 시간 여유 두기.</p>
+          <a class="ext" href="https://maps.google.com/?cid=10871573152783161929" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop star" data-i="8"><span class="t">17:30</span>
+          <h4><button class="pin">광안리해수욕장</button><span class="tag ev">드론쇼</span></h4>
+          <p>20:00 · 22:00 두 회차, 회당 12분 이상. 30주년 특별 공연이라 붐빕니다. 서면 복귀는 2호선 20분.</p>
+          <a class="ext" href="https://maps.google.com/?cid=18405632102592812795" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+      </ul>
+    </div>
+
+    <div class="day">
+      <div class="dayhead"><span class="d">DAY 2</span><h3>동쪽 해안선, 그리고 스탬프 완성</h3><span class="dt">7월 26일 일</span></div>
+      <p class="daynote">센텀에서 마지막 스탬프를 찍고 해운대 해안선을 훑은 뒤, 서면으로 돌아와 경품을 받습니다.</p>
+      <div class="mapbox" id="map2"></div>
+      <p class="maphint">지도의 번호나 아래 장소 이름을 누르면 위치가 표시됩니다</p>
+      <ul class="route" data-day="2">
+        <li class="stop star l2" data-i="0"><span class="t">10:00</span>
+          <h4><button class="pin">센텀시티역</button><span class="tag ev">STAMP 05</span></h4>
+          <p>카드게임 전시 규모가 가장 큰 축. 포켓몬스쿨과 체험존도 여기 있어요.</p>
+          <a class="ext" href="https://maps.google.com/?cid=8539718734899341131" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop" data-i="1"><span class="t">11:30</span>
+          <h4><button class="pin">해운대 블루라인파크 미포정거장</button></h4>
+          <p>스카이캡슐은 주말 사전 예약 필수. 미포에서 청사포, 송정 방향으로.</p>
+          <a class="ext" href="https://maps.google.com/?cid=5191000921095413519" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop" data-i="2"><span class="t">14:00</span>
+          <h4><button class="pin">해운대해수욕장</button></h4>
+          <p>미포에서 해변 따라 서쪽으로 걸어오면 됩니다.</p>
+          <a class="ext" href="https://maps.google.com/?cid=11052873442128014488" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop" data-i="3"><span class="t">15:00</span>
+          <h4><button class="pin">누리마루 APEC하우스</button></h4>
+          <p>동백섬 산책로 끝. 무료이고 17시 마감. 월요일 휴관이라 오늘 넣었어요.</p>
+          <a class="ext" href="https://maps.google.com/?cid=9949621472911637850" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop star" data-i="4"><span class="t">17:00</span>
+          <h4><button class="pin">롯데백화점 9층 엘아레나</button><span class="tag ev">경품 수령</span></h4>
+          <p>스탬프 5개 경품 수령. 카드게임 체험존과 실사화 포토존도 같은 층. 일요일 20:30 마감.</p>
+          <a class="ext" href="https://maps.google.com/?cid=8919030743954603138" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop" data-i="5"><span class="t">19:30</span>
+          <h4><button class="pin">황령산 봉수대</button></h4>
+          <p>서면에서 택시 20분, 주차장에서 전망대까지 10분 오르막. 체력 남았을 때만.</p>
+          <a class="ext" href="https://maps.google.com/?cid=9894731693206159625" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+      </ul>
+    </div>
+
+    <div class="day">
+      <div class="dayhead"><span class="d">DAY 3</span><h3>굿즈 먼저, 그다음 언덕마을</h3><span class="dt">7월 27일 월</span></div>
+      <p class="daynote">16:43 부산역 출발. 평일 첫 타임에 팝업을 털고, 감천문화마을만 보고 여유 있게 역으로.</p>
+      <div class="mapbox" id="map3"></div>
+      <p class="maphint">지도의 번호나 아래 장소 이름을 누르면 위치가 표시됩니다</p>
+      <ul class="route" data-day="3">
+        <li class="stop star" data-i="0"><span class="t">10:30</span>
+          <h4><button class="pin">롯데백화점 지하 1층 키네틱 스테이지</button><span class="tag ev">팝업</span></h4>
+          <p>체크아웃 후 캐리어 끌고 오픈런. 한정 수량에 인당 구매 제한이 있으니 살 것을 미리 정해두기.</p>
+          <a class="ext" href="https://maps.google.com/?cid=8919030743954603138" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop l1" data-i="1"><span class="t">11:30</span>
+          <h4><button class="pin">부산역</button><span class="tag ev">짐 보관</span></h4>
+          <p>서면에서 1호선 15분. 물품보관함에 캐리어를 맡기고 가볍게 이동.</p>
+          <a class="ext" href="https://maps.google.com/?cid=187109013205459022" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop" data-i="2"><span class="t">12:00</span>
+          <h4><button class="pin">감천문화마을</button></h4>
+          <p>부산역에서 택시 20분. 오르막이 심하니 마을버스로 올라가 걸어 내려오는 게 편합니다.</p>
+          <a class="ext" href="https://maps.google.com/?cid=10916164570297726627" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+        <li class="stop star l1" data-i="3"><span class="t">14:15</span>
+          <h4><button class="pin">부산역</button><span class="tag ev">SRT 16:43</span></h4>
+          <p>감천에서 택시로 복귀. 지하상가에서 점심·기념품 정리 후 짐 찾기. 16:20까지 개찰구 통과 목표.</p>
+          <a class="ext" href="https://maps.google.com/?cid=187109013205459022" target="_blank" rel="noopener">지도 앱에서 열기 ↗</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="tips">
+    <h3>챙겨두면 좋은 것</h3>
+    <ul>
+      <li>테마열차는 1·2호선에서 낮과 밤 콘셉트로 운행하고, 시내버스 100·17·3번에도 테마버스가 다닙니다. 마주치면 운이 좋은 거예요.</li>
+      <li>국립해양박물관은 월요일 휴관이라 일정에서 뺐습니다. 영도 해양박물관 정류소에는 테마버스 포토존이 있어요.</li>
+      <li>7월 말은 폭염과 소나기가 변수. 비가 오면 3일차는 신세계 센텀시티나 백화점 실내로 돌리는 게 낫습니다.</li>
+      <li>행사 자체는 8월 9일까지, 팝업은 평일 10:30~20:00 / 금·토·일 10:30~20:30.</li>
+      <li>흰여울문화마을은 이번엔 기차 시간상 뺐습니다. 감천에서 여유가 생기면 근처 카페에서 쉬다 복귀하는 정도로.</li>
+      <li>SRT는 보통 출발 20분 전 승차 확인이 필요합니다. 16:43 출발이면 16:20까지는 개찰구를 통과해두세요.</li>
+    </ul>
+  </div>
+
+  <footer>BUSAN · 2026.07.25 – 07.27 · 시간은 변경될 수 있으니 현장 안내를 확인하세요</footer>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  /* ---- 스탬프 ---- */
+  var box = document.getElementById('stamps');
+  var tally = document.getElementById('tally').querySelector('b');
+  box.addEventListener('click', function(e){
+    var btn = e.target.closest('.stamp');
+    if(!btn) return;
+    btn.setAttribute('aria-pressed', btn.getAttribute('aria-pressed') === 'true' ? 'false':'true');
+    tally.textContent = box.querySelectorAll('[aria-pressed="true"]').length;
+  });
+
+  /* ---- 지도 데이터 ---- */
+  var DATA = {
+    1: {color:'#FF6A52', stops:[
+      ['부산역','11:00',35.115225,129.042243],
+      ['초량 이바구길','11:40',35.1168609,129.036664],
+      ['부평깡통시장','13:00',35.101854,129.025872],
+      ['용두산공원 · 부산타워','14:40',35.1011934,129.0323676],
+      ['범내골역','16:10',35.1473414,129.0592518],
+      ['롯데백화점 부산본점','16:40',35.1564378,129.0556096],
+      ['전포 카페거리','17:20',35.155399,129.0673266],
+      ['광안역','18:10',35.157929,129.11317],
+      ['광안리해수욕장','18:30',35.1531696,129.118666]
+    ]},
+    2: {color:'#12A5B8', stops:[
+      ['센텀시티역','10:00',35.168921,129.1316751],
+      ['블루라인파크 미포정거장','11:30',35.158284,129.1727672],
+      ['해운대해수욕장','14:00',35.1586975,129.1603842],
+      ['누리마루 APEC하우스','15:00',35.1522807,129.1513648],
+      ['롯데백화점 9층 엘아레나','17:00',35.1564378,129.0556096],
+      ['황령산 봉수대','19:30',35.1571056,129.0820778]
+    ]},
+    3: {color:'#E0A100', stops:[
+      ['롯데백화점 키네틱 스테이지','10:30',35.1564378,129.0556096],
+      ['부산역 (짐 보관)','11:30',35.115225,129.042243],
+      ['감천문화마을','12:00',35.0973935,129.0105921],
+      ['부산역 (SRT 16:43)','14:15',35.115225,129.042243]
+    ]}
+  };
+
+  var maps = {}, markers = {};
+
+  function build(day){
+    var cfg = DATA[day];
+    var map = L.map('map'+day, {scrollWheelZoom:false});
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
+      attribution:'&copy; OpenStreetMap &copy; CARTO', maxZoom:19
+    }).addTo(map);
+
+    var pts = cfg.stops.map(function(s){ return [s[2],s[3]]; });
+    L.polyline(pts,{color:cfg.color,weight:3,opacity:.55,dashArray:'6 7'}).addTo(map);
+
+    markers[day] = cfg.stops.map(function(s,i){
+      var icon = L.divIcon({
+        className:'', iconSize:[28,28], iconAnchor:[14,14],
+        html:'<div class="pinmark" style="width:28px;height:28px;background:'+cfg.color+'">'+(i+1)+'</div>'
+      });
+      var m = L.marker([s[2],s[3]],{icon:icon,title:s[0]}).addTo(map);
+      m.bindPopup('<b>'+s[0]+'</b><br><span style="font-family:monospace;color:#5E7386">'+s[1]+'</span>');
+      m.on('click', function(){ highlight(day,i,false); });
+      return m;
+    });
+
+    map.fitBounds(L.latLngBounds(pts).pad(0.18));
+    maps[day] = map;
+  }
+
+  function highlight(day,i,pan){
+    document.querySelectorAll('.stop.active').forEach(function(el){ el.classList.remove('active'); });
+    var li = document.querySelector('.route[data-day="'+day+'"] .stop[data-i="'+i+'"]');
+    if(li) li.classList.add('active');
+    var m = markers[day][i];
+    if(pan){
+      maps[day].setView(m.getLatLng(), 15, {animate:true});
+      document.getElementById('map'+day).scrollIntoView({behavior:'smooth', block:'center'});
+    }
+    m.openPopup();
+  }
+
+  [1,2,3].forEach(build);
+
+  document.querySelectorAll('.route').forEach(function(ul){
+    var day = ul.getAttribute('data-day');
+    ul.addEventListener('click', function(e){
+      var btn = e.target.closest('.pin');
+      if(!btn) return;
+      highlight(day, parseInt(btn.closest('.stop').getAttribute('data-i'),10), true);
+    });
+  });
+})();
+</script>
+</body>
+</html>
